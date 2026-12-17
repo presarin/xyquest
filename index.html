@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>XY Quest · เส้นทางเชิงเส้น</title>
+<meta name="robots" content="noindex">
+<style>
+html,body{margin:0;height:100%;background:#fff6fb;color:#3b2a4a;font-family:"Noto Sans Thai",Tahoma,sans-serif}
+#app{position:fixed;inset:0;width:100%;height:100%;border:0;display:block;background:#fff6fb}
+#wait{position:fixed;inset:0;display:grid;place-items:center;text-align:center;padding:24px;box-sizing:border-box}
+#wait .box{max-width:360px}
+#wait .ic{font-size:3rem;animation:b 1.2s ease-in-out infinite}
+#wait p{margin:.6em 0;line-height:1.6}
+#wait button{font:inherit;font-size:1.05rem;padding:.6em 1.4em;border:0;border-radius:999px;background:#ff7eb6;color:#fff;cursor:pointer}
+@keyframes b{50%{transform:translateY(-8px)}}
+</style>
+</head>
+<body>
+<div id="wait"><div class="box"><div class="ic">🚀</div><p id="msg">กำลังเปิดเกม รอสักครู่นะ…</p><button id="again" hidden>ลองใหม่</button></div></div>
+<script>
+/* หน้าเกมของครูลูกโซ่ (ค21201 · โรงเรียนสุรวิวัฒน์) บน GitHub Pages
+ * ดึงหน้าเกมจากเว็บแอป Apps Script แล้วแสดงในกรอบเต็มจอ โดยไม่ใช้บัญชี Google ของเครื่อง
+ * (บัญชีเด็กอายุต่ำกว่า 13 ปีเปิด script.google.com ตรง ๆ ไม่ได้) · ข้อมูลทั้งหมดยังอยู่ในชีตของครูเหมือนเดิม */
+var EXEC = 'https://script.google.com/macros/s/AKfycbxi-SK8PJOVoCuHC3wV5kI4J6deClleishOy3r_eDVBCuUYbdKNG27LQETvCOxDc9tSSw/exec';
+/* แทน google.script.run ในหน้าเกม: ส่งไปที่ doPost (credentials: omit = ไม่ส่งคุกกี้บัญชี Google) */
+var SHIM = '<script>(function(){var EXEC=' + JSON.stringify(EXEC) + ';' +
+  'function call(f,a,ok,bad,u){fetch(EXEC,{method:"POST",body:JSON.stringify({f:f,a:a}),credentials:"omit",redirect:"follow"})' +
+  '.then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json();})' +
+  '.then(function(j){if(j&&j.ok){if(ok)ok(j.v,u);}else{var e=new Error((j&&j.e)||"server error");if(bad)bad(e,u);}})' +
+  '.catch(function(e){if(bad)bad(e,u);});}' +
+  'function mk(ok,bad,u){return new Proxy({},{get:function(_,k){' +
+  'if(k==="withSuccessHandler")return function(h){return mk(h,bad,u);};' +
+  'if(k==="withFailureHandler")return function(h){return mk(ok,h,u);};' +
+  'if(k==="withUserObject")return function(x){return mk(ok,bad,x);};' +
+  'if(typeof k!=="string"||k==="then")return undefined;' +
+  'return function(){call(k,[].slice.call(arguments),ok,bad,u);};}});}' +
+  'window.google={script:{run:mk(null,null,undefined),host:{close:function(){},setHeight:function(){},setWidth:function(){}}}};' +
+  '})();<\/script>';
+
+var msg = document.getElementById('msg'), again = document.getElementById('again'), tries = 0;
+function params() {
+  var q = new URLSearchParams(location.search), o = new URLSearchParams();
+  q.forEach(function (v, k) { if (k !== 'raw') o.append(k, v); });
+  o.set('raw', '1');
+  return o.toString();
+}
+function show(o) {
+  var h = String(o.h || '');
+  h = /<head[^>]*>/i.test(h) ? h.replace(/<head[^>]*>/i, function (m) { return m + SHIM; }) : SHIM + h;
+  if (o.t) document.title = o.t;
+  var f = document.createElement('iframe');
+  f.id = 'app'; f.title = o.t || 'XY Quest';
+  f.setAttribute('allow', 'clipboard-write; fullscreen; autoplay');
+  f.srcdoc = h;
+  f.onload = function () { document.getElementById('wait').remove(); try { f.contentWindow.focus(); } catch (e) { } };
+  document.body.appendChild(f);
+}
+function fail() {
+  msg.textContent = 'ยังเปิดเกมไม่ได้ (เน็ตช้าหรือคนเข้าพร้อมกันเยอะ) กดลองใหม่ได้เลย';
+  again.hidden = false;
+}
+function load() {
+  again.hidden = true; msg.textContent = 'กำลังเปิดเกม รอสักครู่นะ…';
+  fetch(EXEC + '?' + params(), { credentials: 'omit', redirect: 'follow' })
+    .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function (o) { if (!o || !o.h) throw new Error(o && o.e || 'empty'); show(o); })
+    .catch(function () { if (++tries < 3) setTimeout(load, 700 * tries + Math.random() * 600); else { tries = 0; fail(); } });
+}
+again.onclick = load;
+load();
+</script>
+</body>
+</html>
